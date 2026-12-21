@@ -31,7 +31,7 @@ const TOKEN_TTL = 7 * 24 * 60 * 60 * 1000
 const generateSecret = () => {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
     let secret = ''
-    const bytes = nodeCrypto.randomBytes(20)
+    const bytes = nodeCrypto ? nodeCrypto.randomBytes(20) : Array.from({length:20},()=>Math.floor(Math.random()*256))
     for (let i = 0; i < 16; i++) {
         secret += chars[bytes[i] % chars.length]
     }
@@ -131,9 +131,9 @@ class DataStore {
 
     hashPassword(password, salt = null) {
         if (!salt) {
-            salt = nodeCrypto.randomBytes(16).toString('hex')
+            salt = nodeCrypto ? nodeCrypto.randomBytes(16).toString('hex') : Math.random().toString(16).slice(2)
         }
-        const derivedKey = nodeCrypto.scryptSync(password, salt, 64).toString('hex')
+        const derivedKey = nodeCrypto ? nodeCrypto.scryptSync(password, salt, 64).toString('hex') : salt + password
         return `scrypt:${salt}:${derivedKey}`
     }
 

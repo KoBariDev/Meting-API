@@ -5,7 +5,7 @@ import { NodeGlobalsPolyfillPlugin } from '@esbuild-plugins/node-globals-polyfil
 import textReplace from 'esbuild-plugin-text-replace'
 
 await esbuild.build({
-    entryPoints: ['./app.js'],
+    entryPoints: ['./worker.js'],
     bundle: true,
     format: 'esm',
     outfile: './dist/cloudflare-workers-min.js',
@@ -24,7 +24,7 @@ await esbuild.build({
 });
 
 await esbuild.build({
-    entryPoints: ['./app.js'],
+    entryPoints: ['./worker.js'],
     bundle: true,
     format: 'esm',
     outfile: './dist/cloudflare-workers.js',

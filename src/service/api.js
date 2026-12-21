@@ -81,8 +81,9 @@ export default async (ctx) => {
             cookie = storedCookie.cookie
         }
         // 环境变量 cookie 兜底（Vercel 等无文件系统运行时）：NETEASE_COOKIE / TENCENT_COOKIE
-        if (!cookie && typeof process !== 'undefined' && process.env) {
-            cookie = process.env[`${server.toUpperCase()}_COOKIE`] || ''
+        if (!cookie) {
+            const env = ctx.env || (typeof process !== 'undefined' ? process.env : {}) || {}
+            cookie = env[`${server.toUpperCase()}_COOKIE`] || ''
         }
 
         let data = await p.get(server).handle(type, id, cookie)
