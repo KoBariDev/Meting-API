@@ -7,7 +7,7 @@ export const get_playlist = async (id, cookie = '') => {
         n: 100000,
         s: 8,
     }
-    let limit = 200 || Infinity
+    let limit = 1000 || Infinity
     let offset = 0 || 0
 
     let res = await request('POST', `https://music.163.com/api/v6/playlist/detail`, data, { crypto: 'api', cookie: cookie || {} })
