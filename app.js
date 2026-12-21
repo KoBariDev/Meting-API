@@ -95,7 +95,7 @@ async function fetchSongs(type,id){$('status').textContent='加载中…';
  if(!r.ok){$('status').textContent='加载失败（'+r.status+'）';return}
  songs=await r.json();render();$('status').textContent='共 '+songs.length+' 首，点一首播放'}
 function render(){$('list').innerHTML=songs.map((s,i)=>
- '<div class="song'+(i===cur?' playing':'')+'" onclick="play('+i+')"><div class="idx">'+(i+1)+'</div><img src="'+(s.pic||'')+'" onerror="this.style.visibility=\'hidden\'"><div><div class="t">'+esc(s.title)+'</div><div class="a">'+esc(s.author)+'</div></div></div>').join('')}
+ '<div class="song'+(i===cur?' playing':'')+'" onclick="play('+i+')"><div class="idx">'+(i+1)+'</div><img src="'+(s.pic||'')+'"><div><div class="t">'+esc(s.title)+'</div><div class="a">'+esc(s.author)+'</div></div></div>').join('')}
 function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function play(i){cur=i;const s=songs[i];$('now').textContent=s.title+' — '+s.author;
  const a=$('audio');a.src=s.url;a.play();render()}
