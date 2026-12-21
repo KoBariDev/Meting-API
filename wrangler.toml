@@ -1,0 +1,10 @@
+name = "meting-api"
+main = "dist/cloudflare-workers-min.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[vars]
+RUNTIME = "cloudflare"
+
+[build]
+command = "npm install --ignore-scripts && node esbuild.config.js"
