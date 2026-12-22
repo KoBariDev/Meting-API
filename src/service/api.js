@@ -151,12 +151,17 @@ export default async (ctx) => {
             return ctx.redirect(data)
         }
 
-        if (type === 'lrc') {
+        if (type === 'lrc' || type === 'yrc') {
             const info = apiLogger.extractSongInfo([data], type)
             songName = info.name
             songArtist = info.artist
             apiLogger.addLog({ ip, server, type, requestId: id, status: 'success', statusCode: 200, durationMs: Date.now() - startTime, songName, songArtist, userAgent: ctx.req.header('User-Agent') || '' })
             logged = true
+            // 逐字歌词原样返回，译文（普通 lrc 格式）附在后面供前端按时间对齐；
+            // 无逐字时 data.word 为 false，走普通 lrc 的译文合并
+            if (type === 'yrc' && data.word) {
+                return ctx.text(data.tlyric ? `${data.lyric}\n${data.tlyric}` : data.lyric)
+            }
             return ctx.text(lyricFormat(data.lyric, data.tlyric || ''))
         }
 

@@ -1,14 +1,17 @@
 import { get_playlist } from "./playlist.js";
 import { get_song_url, get_song_info, get_pic } from "./song.js";
-import { get_lyric } from "./lyric.js"
+import { get_lyric, get_yrc } from "./lyric.js"
 
-const support_type = ['url', 'pic', 'lrc', 'song', 'playlist']
+const support_type = ['url', 'pic', 'lrc', 'yrc', 'song', 'playlist']
 
 const handle = async (type, id, cookie = '') => {
     let result;
     switch (type) {
         case 'lrc':
             result = await get_lyric(id, cookie)
+            break
+        case 'yrc':
+            result = await get_yrc(id, cookie)
             break
         case 'pic':
             result = await get_pic(id, cookie)
