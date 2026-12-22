@@ -119,13 +119,18 @@ export async function decryptQrcHex(hex) {
         for (const subs of SCHEDULES) block = desBlock(block, subs)
         out.set(block, i)
     }
-    try {
-        const plain = await inflate(out)
-        const start = plain[0] === 0xef && plain[1] === 0xbb && plain[2] === 0xbf ? 3 : 0
-        return new TextDecoder().decode(plain.subarray(start))
-    } catch {
-        return ''
+    // 解密明文是 zlib 流 + 块对齐的零填充；DecompressionStream 对流后
+    // 的尾部字节报错，逐个裁掉尾部零字节重试（最多一块 8 字节填充）。
+    // 晴天等少数歌 zlib 流恰好块对齐、无填充，所以此前只有它们能解。
+    for (let trim = 0; trim <= 8; trim++) {
+        if (trim > 0 && out[out.length - trim] !== 0) break
+        try {
+            const plain = await inflate(out.subarray(0, out.length - trim))
+            const start = plain[0] === 0xef && plain[1] === 0xbb && plain[2] === 0xbf ? 3 : 0
+            return new TextDecoder().decode(plain.subarray(start))
+        } catch { /* 继续裁剪重试 */ }
     }
+    return ''
 }
 
 /** 从解密后的 QRC XML 中取出 LyricContent 逐字歌词文本 */
