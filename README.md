@@ -1,5 +1,12 @@
 # Meting-API
 
+> **KoBariDev fork 更新**（基于 [mikus-loli/Meting-API](https://github.com/mikus-loli/Meting-API)）：
+> - 新增 `type=yrc` 逐字歌词：网易云 YRC（含翻译对齐）+ QQ 音乐 QRC 解密逐字歌词，无逐字时自动回退普通 LRC
+> - 支持 `NETEASE_COOKIE` / `TENCENT_COOKIE` 环境变量注入 Cookie（Cloudflare Workers Secret / Vercel 环境变量），无文件系统环境也能用 VIP
+> - 歌单歌曲上限提升到 1000
+> - Cloudflare Workers 部署支持：`worker.js` 入口 + `wrangler.toml`，Workers Builds 连 GitHub 自动构建部署
+> - 非 Node 运行时兼容修复
+
 多平台音乐 API 服务，支持网易云音乐和 QQ 音乐，提供完整的 Cookie 管理、VIP 歌曲播放、自动续期和监测通知功能。
 
 ## 功能特性
