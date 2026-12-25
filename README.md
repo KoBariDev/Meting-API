@@ -6,6 +6,7 @@
 > - 歌单歌曲上限提升到 1000
 > - Cloudflare Workers 部署支持：`worker.js` 入口 + `wrangler.toml`，Workers Builds 连 GitHub 自动构建部署
 > - 非 Node 运行时兼容修复
+> - QQ 音乐 Cookie 自动续期：`psrf_qqrefresh_token` 换新 musickey，刷新后凭证存 Cloudflare KV 持久化（见下文）
 
 多平台音乐 API 服务，支持网易云音乐和 QQ 音乐，提供完整的 Cookie 管理、VIP 歌曲播放、自动续期和监测通知功能。
 
@@ -13,7 +14,7 @@
 
 - 双平台支持：网易云音乐、QQ 音乐
 - Cookie 管理系统：增删改查、在线验证、VIP 播放能力检测
-- QQ 音乐 Cookie 自动刷新：支持 musickey 和 refresh_token 两种续期方式
+- QQ 音乐 Cookie 自动续期（Cloudflare Workers）：refresh_token 换新 musickey + KV 持久化 + Cron 定时刷新
 - Cookie 定时监测：可配置间隔自动检查，失效/VIP 丢失时自动通知
 - Webhook 通知：兼容 Gotify、企业微信、钉钉、飞书等
 - 2FA 双因素认证：TOTP 实现，兼容 Google Authenticator
@@ -180,19 +181,29 @@ GET /api?server=tencent&type=lrc&id=004Yi5BD3ksoAN
 1. 登录 [y.qq.com](https://y.qq.com)
 2. 按 F12 打开开发者工具
 3. 切换到 Application → Cookies → y.qq.com
-4. 复制 `uin` 和 `qqmusic_key` 的值
-5. 格式：`uin=你的uin; qqmusic_key=你的key`
+4. 复制所有字段（至少 `uin`、`qqmusic_key`、`psrf_qqrefresh_token`、`psrf_qqopenid`）
+5. 格式：`uin=你的uin; qqmusic_key=你的key; psrf_qqrefresh_token=你的refresh_token; psrf_qqopenid=你的openid`
 
-> **提示**：QQ音乐的完整 Cookie（包含 `psrf_qqrefresh_token`）支持自动续期，建议复制所有字段。
+> **提示**：只有 `uin + qqmusic_key` 约 3 天过期；带 `psrf_qqrefresh_token` 的完整 Cookie 才能自动续期。
 
 ### QQ音乐 Cookie 自动续期
 
-系统支持 QQ音乐 Cookie 自动刷新，无需手动更新：
+Cloudflare Workers 部署时，QQ Cookie 可自动续期，无需每 3 天手动更新：
 
-- **刷新方式**：优先使用 `refresh_token`，失败后回退到 `musickey`
-- **触发条件**：Cookie 监测检测到 VIP 播放能力丢失时自动触发
-- **手动刷新**：在 Cookie 管理页面点击「刷新」按钮
-- **刷新后更新**：`qqmusic_key`、`qm_keyst`、`access_token`、`openid`、过期时间等字段
+- **原理**：调用 `music.login.LoginServer/Login`（loginMode=2），用 `psrf_qqrefresh_token`（微信型 `wxrefresh_token`）换新的 musickey，逻辑参考 SPlayer-Next 的 `refreshQMCredential`
+- **种子**：Worker Secret `TENCENT_COOKIE` 存完整 Cookie（含 `psrf_qqrefresh_token`）作初始种子；更新 secret 后下次请求自动以新种子覆盖
+- **持久化**：刷新后的凭证写入 KV 绑定 `METING_COOKIE_KV`（key `tencent_cookie`）；无 KV 绑定时退化为进程内存，重启即失
+- **触发**：请求时 musickey 年龄超过 36 小时（或未知）自动刷新（6 小时冷却防重复）；另有 Cron Trigger 每 12 小时定时刷新
+- **刷新后更新**：`qqmusic_key`、`qm_keyst`、`psrf_qqrefresh_token`、`psrf_qqaccess_token`、`psrf_qqopenid`、`qm_refresh_key` 等字段
+- **前提**：种子必须含 `psrf_qqrefresh_token`；只有 `uin + qqmusic_key` 无法续期，仍会约 3 天过期
+
+部署前需创建 KV 命名空间并把 id 填入 `wrangler.toml` 的 `REPLACE_WITH_KV_NAMESPACE_ID`：
+
+```bash
+npx wrangler kv namespace create METING_COOKIE_KV
+```
+
+> 注意：管理后台的 Cookie 监测/刷新按钮为上游界面，Workers 上 admin 保存的 Cookie 只在内存；自动续期走上面的 secret + KV 路径。
 
 ## Cookie 监测系统
 
@@ -200,7 +211,7 @@ GET /api?server=tencent&type=lrc&id=004Yi5BD3ksoAN
 
 - 定时监测 Cookie 有效性（间隔 5 分钟 ~ 24 小时）
 - 检测 VIP 播放能力丢失
-- QQ音乐 Cookie 自动刷新续期
+- QQ音乐 Cookie 自动续期见上文（secret + KV 路径，与监测系统相互独立）
 - Webhook 通知（Cookie 失效、VIP 丢失、刷新成功）
 
 ### 配置步骤
@@ -303,7 +314,7 @@ X-Auth-Token: your-token
 | PUT | `/admin/cookies/:id` | 更新 Cookie |
 | DELETE | `/admin/cookies/:id` | 删除 Cookie |
 | POST | `/admin/cookies/:id/verify` | 验证 Cookie |
-| POST | `/admin/cookies/:id/refresh` | 刷新 QQ 音乐 Cookie |
+| POST | `/admin/cookies/:id/refresh` | （上游文档条目，当前未实现；续期走 secret + KV 自动路径） |
 | POST | `/admin/cookies/validate` | 在线验证（不保存） |
 
 #### 用户管理（管理员）

@@ -1,6 +1,7 @@
 import Providers from "../providers/index.js"
 import { format as lyricFormat, get_url } from "../util.js"
 import store from "../admin/store.js"
+import { resolveTencentCookie } from "../providers/tencent/credential.js"
 import apiLogger from "./api-logger.js"
 
 const parseCookieString = (cookieString) => {
@@ -81,9 +82,12 @@ export default async (ctx) => {
             cookie = storedCookie.cookie
         }
         // 环境变量 cookie 兜底（Vercel 等无文件系统运行时）：NETEASE_COOKIE / TENCENT_COOKIE
+        // QQ 额外走自动续期：secret 作种子，刷新后的凭证存 KV（无 KV 退内存）
         if (!cookie) {
             const env = ctx.env || (typeof process !== 'undefined' ? process.env : {}) || {}
-            cookie = env[`${server.toUpperCase()}_COOKIE`] || ''
+            cookie = server === 'tencent'
+                ? await resolveTencentCookie(env)
+                : env[`${server.toUpperCase()}_COOKIE`] || ''
         }
 
         let data = await p.get(server).handle(type, id, cookie)
